@@ -209,8 +209,22 @@ if (typeof document !== 'undefined') {
     sw.className = 'exp-swatch';
     row.appendChild(sw);
 
-    var chips = document.createElement('div');
-    chips.className = 'chips';
+    // Inzet-knop en de negen getalkaarten in één grid van 5 kolommen:
+    // regel 1 = × 2 3 4 5, regel 2 = 6 7 8 9 10 (gelijk verdeeld).
+    var cells = document.createElement('div');
+    cells.className = 'cells';
+
+    var wager = document.createElement('button');
+    wager.type = 'button';
+    wager.className = 'wager';
+    wager.textContent = '×' + (exp.wagers + 1);
+    wager.setAttribute('aria-label', 'Inzetkaarten: ' + exp.wagers);
+    wager.addEventListener('click', function () {
+      cycleWager(state.currentGame, viewRound, p, color);
+      persist(); render();
+    });
+    cells.appendChild(wager);
+
     for (var v = 2; v <= 10; v++) {
       (function (value) {
         var chip = document.createElement('button');
@@ -222,21 +236,10 @@ if (typeof document !== 'undefined') {
           toggleCard(state.currentGame, viewRound, p, color, value);
           persist(); render();
         });
-        chips.appendChild(chip);
+        cells.appendChild(chip);
       })(v);
     }
-    row.appendChild(chips);
-
-    var wager = document.createElement('button');
-    wager.type = 'button';
-    wager.className = 'wager';
-    wager.textContent = '×' + (exp.wagers + 1);
-    wager.setAttribute('aria-label', 'Inzetkaarten: ' + exp.wagers);
-    wager.addEventListener('click', function () {
-      cycleWager(state.currentGame, viewRound, p, color);
-      persist(); render();
-    });
-    row.appendChild(wager);
+    row.appendChild(cells);
 
     var score = document.createElement('span');
     score.className = 'exp-score';
