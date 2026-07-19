@@ -66,25 +66,50 @@ function winnerIndex(game) {
   return t[0] > t[1] ? 0 : 1;
 }
 
+// Valideert of `game` de verwachte vorm heeft (zie createEmptyGame). Gooit nooit,
+// geeft bij twijfel false terug zodat render() nooit op corrupte state kan crashen.
+function isValidGame(game) {
+  try {
+    if (!game || typeof game !== 'object') { return false; }
+    if (!Array.isArray(game.rounds) || game.rounds.length !== ROUND_COUNT) { return false; }
+    var roundsOk = game.rounds.every(function (round) {
+      if (!round || typeof round !== 'object') { return false; }
+      if (typeof round.closed !== 'boolean') { return false; }
+      if (!Array.isArray(round.scores) || round.scores.length !== 2) { return false; }
+      return round.scores.every(function (score) {
+        if (!score || typeof score !== 'object') { return false; }
+        return EXPEDITIONS.every(function (color) {
+          var e = score[color];
+          return !!e && typeof e === 'object' && Array.isArray(e.cards) && typeof e.wagers === 'number';
+        });
+      });
+    });
+    if (!roundsOk) { return false; }
+    if (typeof game.activeRound !== 'number' || game.activeRound % 1 !== 0) { return false; }
+    if (game.activeRound < 0 || game.activeRound > ROUND_COUNT - 1) { return false; }
+    return true;
+  } catch (e) { return false; }
+}
+
 function loadState() {
   var fallback = { players: ['', ''], currentGame: null, history: [] };
   if (typeof localStorage === 'undefined' || !localStorage) { return fallback; }
+  var raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) { return fallback; }
+  var parsed;
   try {
-    var raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) { return fallback; }
-    var parsed = JSON.parse(raw);
-    return {
-      players: Array.isArray(parsed.players) ? parsed.players : ['', ''],
-      currentGame: parsed.currentGame || null,
-      history: Array.isArray(parsed.history) ? parsed.history : [],
-    };
+    parsed = JSON.parse(raw);
   } catch (e) {
-    // Corrupte state: probeer alleen de historie te redden.
-    try {
-      var salvage = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      return { players: ['', ''], currentGame: null, history: Array.isArray(salvage.history) ? salvage.history : [] };
-    } catch (e2) { return fallback; }
+    // Onherstelbaar corrupte JSON: niets valt te redden, start schoon.
+    return fallback;
   }
+  // JSON was geldig, maar (sub)velden kunnen alsnog fout zijn: red wat te redden valt.
+  var players = Array.isArray(parsed.players)
+    ? [String(parsed.players[0] || ''), String(parsed.players[1] || '')]
+    : ['', ''];
+  var history = Array.isArray(parsed.history) ? parsed.history : [];
+  var currentGame = isValidGame(parsed.currentGame) ? parsed.currentGame : null;
+  return { players: players, currentGame: currentGame, history: history };
 }
 
 function saveState(state) {
@@ -95,6 +120,7 @@ function saveState(state) {
 // Exporteer pure helpers voor tests.
 if (typeof window !== 'undefined') {
   window.createEmptyGame = createEmptyGame;
+  window.isValidGame = isValidGame;
   window.toggleCard = toggleCard;
   window.cycleWager = cycleWager;
   window.closeRound = closeRound;
@@ -131,8 +157,8 @@ if (typeof document !== 'undefined') {
 
   function render() {
     var game = state.currentGame;
-    els.names[0].value = state.players[0];
-    els.names[1].value = state.players[1];
+    els.names[0].value = state.players[0] || '';
+    els.names[1].value = state.players[1] || '';
 
     var totals = gameTotals(game);
     els.standings.innerHTML =

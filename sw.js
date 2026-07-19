@@ -34,9 +34,12 @@ self.addEventListener('fetch', function (event) {
   event.respondWith(
     caches.match(event.request).then(function (cached) {
       return cached || fetch(event.request).then(function (resp) {
-        // Nieuwe requests opportunistisch cachen (bijv. na versie-update).
-        var copy = resp.clone();
-        caches.open(CACHE_VERSION).then(function (cache) { cache.put(event.request, copy); });
+        // Nieuwe requests opportunistisch cachen (bijv. na versie-update),
+        // maar alleen bruikbare, gelijksoortige (same-origin) responses.
+        if (resp && resp.ok && resp.type === 'basic') {
+          var copy = resp.clone();
+          caches.open(CACHE_VERSION).then(function (cache) { cache.put(event.request, copy); });
+        }
         return resp;
       }).catch(function () { return cached; });
     })

@@ -70,6 +70,28 @@ var APP_TESTS = [
       g = toggleCard(g, 0, 1, 'blauw', 10); // speler1 ook -10 => gelijk
       return w1 + '|' + winnerIndex(g);
     }, expected: '1|-1' },
+  { name: 'isValidGame: createEmptyGame() is geldig',
+    actual: function () {
+      return isValidGame(createEmptyGame());
+    }, expected: true },
+  { name: 'isValidGame: leeg object is ongeldig',
+    actual: function () {
+      return isValidGame({});
+    }, expected: false },
+  { name: 'isValidGame: null is ongeldig',
+    actual: function () {
+      return isValidGame(null);
+    }, expected: false },
+  { name: 'isValidGame: rounds met verkeerde vorm/lengte is ongeldig',
+    actual: function () {
+      return isValidGame({ rounds: [1, 2] });
+    }, expected: false },
+  { name: 'isValidGame: ontbrekende expeditiekleur in scores is ongeldig',
+    actual: function () {
+      var g = createEmptyGame();
+      delete g.rounds[0].scores[0].geel;
+      return isValidGame(g);
+    }, expected: false },
 ];
 
 if (typeof module !== 'undefined' && module.exports) { module.exports = { APP_TESTS: APP_TESTS }; }
