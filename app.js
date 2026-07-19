@@ -232,8 +232,8 @@ if (typeof document !== 'undefined') {
     }
   }
 
-  function renderHistory() {
-    if (els.history.hidden === false) { els.history.hidden = true; return; }
+  // Tekent de historie-inhoud (zonder de zichtbaarheid te wijzigen).
+  function drawHistory() {
     var rows = state.history.map(function (h) {
       var date = (h.finishedAt || '').slice(0, 10);
       return '<tr><td>' + escapeHtml(date) + '</td><td>' + escapeHtml(h.players[0]) + ' vs ' +
@@ -244,9 +244,15 @@ if (typeof document !== 'undefined') {
       ? '<table><thead><tr><th>Datum</th><th>Spelers</th><th>Stand</th><th>Winnaar</th></tr></thead><tbody>' +
         rows + '</tbody></table><button type="button" class="clear">Historie wissen</button>'
       : '<p>Nog geen afgeronde potjes.</p>';
-    els.history.hidden = false;
     var clear = els.history.querySelector('.clear');
-    if (clear) { clear.addEventListener('click', function () { state.history = []; persist(); renderHistory(); renderHistory(); }); }
+    if (clear) { clear.addEventListener('click', function () { state.history = []; persist(); drawHistory(); }); }
+  }
+
+  // Knop "Historie": open/dicht klappen; bij openen de inhoud (her)tekenen.
+  function toggleHistory() {
+    if (els.history.hidden === false) { els.history.hidden = true; return; }
+    drawHistory();
+    els.history.hidden = false;
   }
 
   function escapeHtml(s) {
@@ -280,7 +286,7 @@ if (typeof document !== 'undefined') {
     els.history.hidden = true;
     persist(); render();
   });
-  els.showHistory.addEventListener('click', renderHistory);
+  els.showHistory.addEventListener('click', toggleHistory);
 
   render();
 
