@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lost Cities — scoretests</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; margin: 1rem; }
+    li.pass { color: #157f3b; }
+    li.fail { color: #b00020; font-weight: bold; }
+    #summary { margin-top: 1rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Scoretests</h1>
+  <ul id="results"></ul>
+  <p id="summary"></p>
+  <script src="score.js"></script>
+  <script src="score.assertions.js"></script>
+  <script>
+    var ul = document.getElementById('results');
+    var failed = 0;
+    SCORE_TESTS.forEach(function (t) {
+      var got;
+      try { got = t.actual(); } catch (e) { got = 'THREW: ' + e; }
+      var ok = got === t.expected;
+      if (!ok) { failed++; }
+      var li = document.createElement('li');
+      li.className = ok ? 'pass' : 'fail';
+      li.textContent = (ok ? 'PASS ' : 'FAIL ') + t.name +
+        (ok ? '' : '  (kreeg ' + got + ', verwacht ' + t.expected + ')');
+      ul.appendChild(li);
+    });
+    document.getElementById('summary').textContent = failed === 0
+      ? ('Alle ' + SCORE_TESTS.length + ' tests geslaagd.')
+      : (failed + ' van ' + SCORE_TESTS.length + ' tests gefaald.');
+  </script>
+</body>
+</html>
