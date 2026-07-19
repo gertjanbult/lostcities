@@ -12,6 +12,17 @@ function expeditionScore(cards, wagers) {
   return base + bonus;
 }
 
+var EXPEDITIONS = ['blauw', 'paars', 'rood', 'groen', 'geel'];
+
+function roundTotal(expeditions) {
+  expeditions = expeditions || {};
+  return EXPEDITIONS.reduce(function (sum, key) {
+    var e = expeditions[key];
+    if (!e) { return sum; }
+    return sum + expeditionScore(e.cards, e.wagers);
+  }, 0);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { expeditionScore: expeditionScore };
+  module.exports = { expeditionScore: expeditionScore, roundTotal: roundTotal, EXPEDITIONS: EXPEDITIONS };
 }

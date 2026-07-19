@@ -15,6 +15,18 @@ var SCORE_TESTS = [
     actual: function () { return expeditionScore([2,3], 3); }, expected: -60 },
   { name: 'bonus telt bij nul-basis met 8 kaarten: 2..6 + 3 inzet = 20',
     actual: function () { return expeditionScore([2,3,4,5,6], 3); }, expected: 20 },
+  ,{ name: 'roundTotal telt vijf expedities op',
+    actual: function () {
+      return roundTotal({
+        blauw: { cards: [4,5,6,7,8,9,10], wagers: 2 }, // 107
+        paars: { cards: [], wagers: 0 },               // 0
+        rood:  { cards: [], wagers: 2 },               // -60
+        groen: { cards: [6,7,8,9,10], wagers: 2 },     // 60
+        geel:  { cards: [], wagers: 0 },               // 0
+      });
+    }, expected: 107 },
+  { name: 'roundTotal met leeg object = 0',
+    actual: function () { return roundTotal({}); }, expected: 0 }
 ];
 
 if (typeof module !== 'undefined' && module.exports) { module.exports = { SCORE_TESTS: SCORE_TESTS }; }
