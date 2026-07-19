@@ -1,6 +1,6 @@
 // Cache-first service worker. Verhoog CACHE_VERSION bij elke release,
 // zodat gebruikers na een push de nieuwe versie krijgen bij heropenen.
-var CACHE_VERSION = 'lostcities-cache-v1';
+var CACHE_VERSION = 'lostcities-cache-v2';
 var ASSETS = [
   './',
   './index.html',

@@ -23,6 +23,9 @@ body {
   font: 16px/1.4 system-ui, -apple-system, sans-serif;
   background: var(--bg); color: var(--fg);
 }
+/* Voorkom dat iOS twee snelle taps (bv. op twee getallen naast elkaar)
+   als dubbel-tik-om-in-te-zoomen ziet. Pinch-zoom blijft werken. */
+button, input, .chip, .wager { touch-action: manipulation; }
 header { padding-top: 0.5rem; }
 .players { display: flex; gap: 0.5rem; }
 .player-name {
