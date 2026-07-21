@@ -92,7 +92,7 @@ function isValidGame(game) {
 }
 
 function loadState() {
-  var fallback = { players: ['', ''], currentGame: null, history: [] };
+  var fallback = { players: ['', ''], currentGame: null, history: [], viewMode: 'byPlayer' };
   if (typeof localStorage === 'undefined' || !localStorage) { return fallback; }
   var raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) { return fallback; }
@@ -109,7 +109,8 @@ function loadState() {
     : ['', ''];
   var history = Array.isArray(parsed.history) ? parsed.history : [];
   var currentGame = isValidGame(parsed.currentGame) ? parsed.currentGame : null;
-  return { players: players, currentGame: currentGame, history: history };
+  var viewMode = parsed.viewMode === 'byColor' ? 'byColor' : 'byPlayer';
+  return { players: players, currentGame: currentGame, history: history, viewMode: viewMode };
 }
 
 function saveState(state) {
@@ -140,6 +141,8 @@ if (typeof document !== 'undefined') {
     names: [document.getElementById('player-0-name'), document.getElementById('player-1-name')],
     standings: document.getElementById('standings'),
     tabs: document.getElementById('round-tabs'),
+    viewToggle: document.getElementById('view-toggle'),
+    roundSummary: document.getElementById('round-summary'),
     board: document.getElementById('board'),
     closeRound: document.getElementById('close-round'),
     endgame: document.getElementById('endgame'),
@@ -176,23 +179,37 @@ if (typeof document !== 'undefined') {
       els.tabs.appendChild(b);
     });
 
-    // Bord: per speler een blok met vijf expeditierijen
+    // Weergave-toggle: markeer het actieve segment.
+    Array.prototype.forEach.call(els.viewToggle.children, function (btn) {
+      var active = btn.getAttribute('data-mode') === state.viewMode;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.toggle('active', active);
+    });
+
+    // Bord
     var round = game.rounds[viewRound];
     var locked = round.closed;
     els.board.innerHTML = '';
-    [0, 1].forEach(function (p) {
-      var block = document.createElement('div');
-      block.className = 'player-block' + (locked ? ' locked' : '');
-      var rTotal = roundTotal(round.scores[p]);
-      var h = document.createElement('h2');
-      h.innerHTML = escapeHtml(playerLabel(p)) + '<span class="round-score">' + rTotal + '</span>';
-      block.appendChild(h);
+    if (state.viewMode === 'byColor') {
+      renderRoundSummary(round);
+      renderColorGroups(round, locked);
+    } else {
+      els.roundSummary.hidden = true;
+      // Per speler een blok met vijf expeditierijen.
+      [0, 1].forEach(function (p) {
+        var block = document.createElement('div');
+        block.className = 'player-block' + (locked ? ' locked' : '');
+        var rTotal = roundTotal(round.scores[p]);
+        var h = document.createElement('h2');
+        h.innerHTML = escapeHtml(playerLabel(p)) + '<span class="round-score">' + rTotal + '</span>';
+        block.appendChild(h);
 
-      EXPEDITIONS.forEach(function (color) {
-        block.appendChild(renderExpRow(round, p, color));
+        EXPEDITIONS.forEach(function (color) {
+          block.appendChild(renderExpRow(round, p, color, 'player'));
+        });
+        els.board.appendChild(block);
       });
-      els.board.appendChild(block);
-    });
+    }
 
     els.closeRound.disabled = locked;
     els.closeRound.textContent = locked ? 'Ronde afgesloten' : 'Ronde afsluiten';
@@ -200,14 +217,23 @@ if (typeof document !== 'undefined') {
     renderEndgame(game);
   }
 
-  function renderExpRow(round, p, color) {
+  // context 'player' → swatch vooraan (naam staat in het blok-kopje);
+  // context 'color'  → spelernaam vooraan (swatch staat in het kleurkopje).
+  function renderExpRow(round, p, color, context) {
     var exp = round.scores[p][color];
     var row = document.createElement('div');
     row.className = 'exp-row exp-' + color;
 
-    var sw = document.createElement('span');
-    sw.className = 'exp-swatch';
-    row.appendChild(sw);
+    if (context === 'color') {
+      var name = document.createElement('span');
+      name.className = 'exp-name';
+      name.textContent = playerLabel(p);
+      row.appendChild(name);
+    } else {
+      var sw = document.createElement('span');
+      sw.className = 'exp-swatch';
+      row.appendChild(sw);
+    }
 
     // Inzet-knop en de negen getalkaarten in één grid van 5 kolommen:
     // regel 1 = × 2 3 4 5, regel 2 = 6 7 8 9 10 (gelijk verdeeld).
@@ -216,7 +242,7 @@ if (typeof document !== 'undefined') {
 
     var wager = document.createElement('button');
     wager.type = 'button';
-    wager.className = 'wager';
+    wager.className = exp.wagers > 0 ? 'wager set' : 'wager';
     wager.textContent = '×' + (exp.wagers + 1);
     wager.setAttribute('aria-label', 'Inzetkaarten: ' + exp.wagers);
     wager.addEventListener('click', function () {
@@ -247,6 +273,42 @@ if (typeof document !== 'undefined') {
     row.appendChild(score);
 
     return row;
+  }
+
+  function colorName(c) { return c.charAt(0).toUpperCase() + c.slice(1); }
+
+  // 'byColor'-weergave: per kleur een kopje met beide spelers eronder.
+  function renderColorGroups(round, locked) {
+    EXPEDITIONS.forEach(function (color) {
+      var group = document.createElement('div');
+      group.className = 'color-group exp-' + color + (locked ? ' locked' : '');
+
+      var head = document.createElement('div');
+      head.className = 'color-header';
+      var sw = document.createElement('span');
+      sw.className = 'exp-swatch';
+      head.appendChild(sw);
+      var label = document.createElement('span');
+      label.textContent = colorName(color);
+      head.appendChild(label);
+      group.appendChild(head);
+
+      [0, 1].forEach(function (p) {
+        group.appendChild(renderExpRow(round, p, color, 'color'));
+      });
+      els.board.appendChild(group);
+    });
+  }
+
+  // Compacte rondetotaal-strook per speler (alleen in 'byColor').
+  function renderRoundSummary(round) {
+    var t0 = roundTotal(round.scores[0]);
+    var t1 = roundTotal(round.scores[1]);
+    els.roundSummary.innerHTML =
+      '<span class="rs-label">Ronde ' + (viewRound + 1) + '</span>' +
+      '<span>' + escapeHtml(playerLabel(0)) + ' <strong>' + t0 + '</strong></span>' +
+      '<span>' + escapeHtml(playerLabel(1)) + ' <strong>' + t1 + '</strong></span>';
+    els.roundSummary.hidden = false;
   }
 
   function renderEndgame(game) {
@@ -316,6 +378,12 @@ if (typeof document !== 'undefined') {
     persist(); render();
   });
   els.showHistory.addEventListener('click', toggleHistory);
+  els.viewToggle.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('button[data-mode]') : null;
+    if (!btn) { return; }
+    state.viewMode = btn.getAttribute('data-mode');
+    persist(); render();
+  });
 
   render();
 
